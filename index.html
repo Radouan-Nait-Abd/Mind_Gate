@@ -168,6 +168,355 @@
     font-size:14px; color:var(--text); resize:vertical;
   }
   body.rtl textarea.journal-input, body.rtl input.journal-input{text-align:right; font-family:var(--arfont);}
+  textarea.journal-input{min-height:54px; font-family:var(--sans); line-height:1.5;}
+  .slider-row{display:flex; align-items:center; gap:12px;}
+  input[type=range]{flex:1; -webkit-appearance:none; height:4px; background:var(--line); border-radius:2px;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--amber); cursor:pointer;}
+  .slider-val{font-family:var(--mono); font-size:13px; color:var(--amber); width:24px; text-align:right;}
+
+  .save-btn{
+    width:100%; padding:14px; background:var(--amber); color:#1A1306; border-radius:10px; font-weight:700; font-size:14px; font-family:var(--mono); letter-spacing:0.02em;
+  }
+  .save-btn:active{transform:scale(0.99);}
+
+  /* ---------- LOG LIST ---------- */
+  .log-entry{
+    border:1px solid var(--line); border-radius:10px; padding:13px 14px; margin-bottom:10px; background:var(--panel-2);
+  }
+  .log-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;}
+  .log-emo{font-family:var(--mono); font-size:12px; font-weight:600; padding:2px 8px; border-radius:5px;}
+  body.rtl .log-emo{font-family:var(--arfont);}
+  .log-emo.greed{color:#E8A33D; background:rgba(232,163,61,0.12);}
+  .log-emo.fear{color:#6FA8DC; background:rgba(111,168,220,0.12);}
+  .log-emo.tilt{color:#D2614E; background:rgba(210,97,78,0.12);}
+  .log-emo.discipline{color:#4FAE8C; background:rgba(79,174,140,0.12);}
+  .log-emo.clear{color:#4FAE8C; background:rgba(79,174,140,0.12);}
+  .log-time{font-family:var(--mono); font-size:11px; color:var(--muted-2);}
+  .log-note{font-size:13px; color:var(--muted); line-height:1.5;}
+  .empty-state{text-align:center; padding:40px 20px; color:var(--muted-2);}
+  .empty-state-icon{font-size:28px; margin-bottom:10px; opacity:0.6;}
+  .empty-state-text{font-size:13px; line-height:1.6;}
+
+  /* ---------- PATTERNS ---------- */
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
+  .stat-box{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px;}
+  .stat-num{font-family:var(--mono); font-size:24px; font-weight:700; color:var(--amber);}
+  .stat-label{font-size:11px; color:var(--muted); margin-top:3px;}
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .bar-label{width:80px; font-size:12px; color:var(--muted); flex-shrink:0;}
+  .bar-track{flex:1; height:8px; background:var(--line); border-radius:4px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:4px;}
+  .bar-count{width:24px; text-align:right; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  body.rtl .bar-count{text-align:left;}
+
+  .principle-card{
+    border-left:3px solid var(--amber); padding:12px 14px; background:var(--panel-2); border-radius:0 8px 8px 0; margin-bottom:10px;
+  }
+  body.rtl .principle-card{border-left:none; border-right:3px solid var(--amber); border-radius:8px 0 0 8px;}
+  .principle-source{font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.05em; margin-bottom:4px;}
+  .principle-text{font-size:13px; line-height:1.5; color:var(--text);}
+
+  .reset-link{display:block; text-align:center; font-family:var(--mono); font-size:11px; color:var(--muted-2); margin-top:24px; padding:10px;}
+
+  @media (max-width:400px){
+    .stat-num{font-size:20px;}
+    .session-pill span.label-text{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">M</div>
+    <div>
+      <div class="brand-text">MINDGATE</div>
+      <div class="brand-sub" data-i18n="brandSub">DISCIPLINE CONSOLE</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="session-pill"><span class="dot"></span> <span class="label-text">NAS100 / FX</span></div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btnEN">EN</button>
+      <button class="lang-btn" id="btnAR">AR</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="gate" data-i18n="tabGate">GATE</button>
+  <button class="tab" data-tab="journal" data-i18n="tabJournal">JOURNAL</button>
+  <button class="tab" data-tab="patterns" data-i18n="tabPatterns">PATTERNS</button>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ GATE VIEW ============ -->
+  <div class="view active" id="view-gate">
+    <div class="card">
+      <div class="card-title" data-i18n="gateCardTitle">Before you click buy / sell</div>
+      <div class="card-head" data-i18n="gateCardHead">Run the gate. 4 checks, ~30 seconds.</div>
+
+      <div class="gate-progress" id="gateProgress"></div>
+
+      <!-- Step 1 -->
+      <div class="gate-step active" data-step="0">
+        <div class="gate-source" data-i18n="step0Source">Douglas · 5 Truths</div>
+        <div class="gate-q" data-i18n="step0Q">Do you need this trade to work?</div>
+        <div class="gate-help" data-i18n="step0Help">Anything can happen. If part of you is trading to "make back" something or prove something, that's a signal — not a setup.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step0OptGo">No — this is just one trade in a series. Win or lose, I take the next valid signal the same way.</button>
+          <button class="opt stop" data-result="fear" data-i18n="step0OptStop">Honestly, yes. I feel like this one needs to work.</button>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="gate-step" data-step="1">
+        <div class="gate-source" data-i18n="step1Source">Tendler · Greed Check</div>
+        <div class="gate-q" data-i18n="step1Q">Are you sizing this for your plan, or for how good it feels right now?</div>
+        <div class="gate-help" data-i18n="step1Help">Greed shows up as oversizing, moving TP further after entry, or adding to a position that wasn't part of the original plan.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step1OptGo">Risk is exactly what my plan says — 1% or my predefined size. No exceptions made.</button>
+          <button class="opt stop" data-result="greed" data-i18n="step1OptStop">I want to size up because of a feeling — a win streak, FOMO, or "this one's obvious."</button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="gate-step" data-step="2">
+        <div class="gate-source" data-i18n="step2Source">Tendler · Tilt Check</div>
+        <div class="gate-q" data-i18n="step2Q">Are you trying to get back at the market?</div>
+        <div class="gate-help" data-i18n="step2Help">Revenge trading and "injustice tilt" feel like conviction but they're reaction to a previous loss, not analysis of current price action.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step2OptGo">No. This setup exists independent of what happened on my last trade.</button>
+          <button class="opt stop" data-result="tilt" data-i18n="step2OptStop">There's some "I'll show the market" energy in this one.</button>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="gate-step" data-step="3">
+        <div class="gate-source" data-i18n="step3Source">Douglas · Execution</div>
+        <div class="gate-q" data-i18n="step3Q">Does this match your written setup — H1 zone + M5 confirmation — exactly?</div>
+        <div class="gate-help" data-i18n="step3Help">"The zone" is acting on your plan without hesitation or improvisation. If you're bending the rules to fit the trade, the trade doesn't qualify.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step3OptGo">Yes — H1 structure, FVG/zone, and M5 timing all line up per my actual rules.</button>
+          <button class="opt stop" data-result="discipline" data-i18n="step3OptStop">Not fully — I'm stretching the criteria to justify taking it.</button>
+        </div>
+      </div>
+
+      <!-- Reframe -->
+      <div class="reframe-box" id="reframeBox" style="display:none;">
+        <div class="reframe-label" id="reframeLabel">FLAGGED</div>
+        <div class="reframe-text" id="reframeText"></div>
+        <div class="reframe-actions">
+          <button class="btn btn-amber" id="reframeLog" data-i18n="reframeLogBtn">Log it & step back</button>
+          <button class="btn btn-ghost" id="reframeContinue" data-i18n="reframeContinueBtn">I've reset — continue gate</button>
+        </div>
+      </div>
+
+      <!-- Clear -->
+      <div class="gate-clear" id="gateClear" style="display:none;">
+        <div class="clear-icon">✓</div>
+        <div class="clear-title" data-i18n="clearTitle">Cleared to execute</div>
+        <div class="clear-sub" data-i18n="clearSub">All 4 checks passed. You're trading the plan, not the feeling.<br>Execute, then log the outcome in Journal.</div>
+        <button class="btn btn-amber" id="restartGate" style="width:100%;" data-i18n="restartGateBtn">Run gate again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ JOURNAL VIEW ============ -->
+  <div class="view" id="view-journal">
+    <div class="card">
+      <div class="card-title" data-i18n="journalCardTitle">Mental hand history</div>
+      <div class="card-head" data-i18n="journalCardHead">Log what happened — trigger, feeling, action, result.</div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldEmoLabel">WHAT SHOWED UP</span>
+        <div class="seg-control" id="emoSelect">
+          <button class="seg-btn" data-emo="greed" data-i18n="emoGreed">Greed</button>
+          <button class="seg-btn" data-emo="fear" data-i18n="emoFear">Fear</button>
+          <button class="seg-btn" data-emo="tilt" data-i18n="emoTilt">Tilt</button>
+          <button class="seg-btn" data-emo="discipline" data-i18n="emoDiscipline">Discipline lapse</button>
+          <button class="seg-btn" data-emo="clear" data-i18n="emoClear">Clean / no issue</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldTriggerLabel">TRIGGER — what set it off?</span>
+        <textarea class="journal-input" id="triggerInput" data-i18n-ph="triggerPh" placeholder="e.g. price moved fast after I almost entered, or saw a loss on the last trade"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldActionLabel">WHAT YOU DID</span>
+        <textarea class="journal-input" id="actionInput" data-i18n-ph="actionPh" placeholder="e.g. entered without M5 confirmation, moved my stop, sized up 2x"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldIntensityLabel">INTENSITY</span>
+        <div class="slider-row">
+          <input type="range" min="1" max="10" value="5" id="intensitySlider">
+          <span class="slider-val mono-keep" id="intensityVal">5</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldNoteLabel">NOTE (optional)</span>
+        <textarea class="journal-input" id="noteInput" data-i18n-ph="notePh" placeholder="Anything else worth remembering for next time"></textarea>
+      </div>
+
+      <button class="save-btn" id="saveJournal" data-i18n="saveBtn">SAVE ENTRY</button>
+    </div>
+
+    <div class="card-title" style="margin:20px 4px 10px;" data-i18n="recentEntries">Recent entries</div>
+    <div id="logList"></div>
+  </div>
+
+  <!-- ============ PATTERNS VIEW ============ -->
+  <div class="view" id="view-patterns">
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-num mono-keep" id="statTotal">0</div>
+        <div class="stat-label" data-i18n="statTotalLabel">Entries logged</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num mono-keep" id="statClean">0%</div>
+        <div class="stat-label" data-i18n="statCleanLabel">Clean / no issue</div>
+      </div>
+    </div>
+
+    <div class="card">
+  /* ---------- RTL SWITCH ---------- */
+  body.rtl{direction:rtl; font-family:var(--arfont);}
+  body.rtl .mono-keep{direction:ltr; display:inline-block;}
+  body.rtl .opt, body.rtl .log-note, body.rtl .principle-text, body.rtl .reframe-text,
+  body.rtl .gate-q, body.rtl .gate-help, body.rtl .card-head, body.rtl .empty-state-text{
+    font-family:var(--arfont);
+  }
+  body.rtl .card-title, body.rtl .field-label, body.rtl .brand-sub, body.rtl .gate-source,
+  body.rtl .reframe-label, body.rtl .principle-source, body.rtl .tab, body.rtl .log-time,
+  body.rtl .seg-btn, body.rtl .save-btn, body.rtl .btn, body.rtl .reset-link, body.rtl .session-pill{
+    font-family:var(--arfont); letter-spacing:0;
+  }
+  body.rtl .bar-label{text-align:right;}
+  body.rtl .log-top{flex-direction:row-reverse;}
+  body.rtl .slider-row{flex-direction:row-reverse;}
+
+  /* ---------- HEADER ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 14px; border-bottom:1px solid var(--line);
+    position:sticky; top:0; background:rgba(14,17,22,0.92); backdrop-filter:blur(8px); z-index:50;
+    gap:10px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:28px; height:28px; border-radius:6px; background:linear-gradient(135deg,var(--amber),#C97A1F);
+    display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-weight:700; font-size:13px; color:#1A1306;
+    flex-shrink:0;
+  }
+  .brand-text{font-family:var(--mono); font-weight:700; font-size:15px; letter-spacing:0.04em;}
+  .brand-sub{font-family:var(--mono); font-size:10px; color:var(--muted-2); letter-spacing:0.08em; margin-top:1px;}
+  .top-right{display:flex; align-items:center; gap:8px;}
+  .session-pill{
+    font-family:var(--mono); font-size:11px; color:var(--muted); border:1px solid var(--line);
+    padding:5px 10px; border-radius:20px; display:flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  .dot{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); flex-shrink:0;}
+
+  .lang-toggle{
+    display:flex; border:1px solid var(--line); border-radius:20px; overflow:hidden; flex-shrink:0;
+  }
+  .lang-btn{
+    font-family:var(--mono); font-size:11px; padding:6px 11px; color:var(--muted); transition:all .15s;
+  }
+  .lang-btn.active{background:var(--amber); color:#1A1306; font-weight:700;}
+
+  /* ---------- TABS ---------- */
+  .tabs{
+    display:flex; gap:4px; padding:14px 16px 0; max-width:680px; margin:0 auto;
+  }
+  .tab{
+    flex:1; text-align:center; padding:10px 6px; font-family:var(--mono); font-size:11px;
+    letter-spacing:0.04em; color:var(--muted); border-bottom:2px solid transparent; transition:all .15s;
+  }
+  .tab.active{color:var(--text); border-bottom-color:var(--amber);}
+
+  .wrap{max-width:680px; margin:0 auto; padding:18px 16px 0;}
+  .view{display:none;}
+  .view.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ---------- CARD ---------- */
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px;
+    margin-bottom:14px;
+  }
+  .card-title{font-family:var(--mono); font-size:11px; letter-spacing:0.08em; color:var(--muted); text-transform:uppercase; margin-bottom:4px;}
+  .card-head{font-size:17px; font-weight:600; margin-bottom:14px; line-height:1.3;}
+
+  /* ---------- GATE ---------- */
+  .gate-progress{display:flex; gap:5px; margin-bottom:18px;}
+  .gate-seg{flex:1; height:3px; border-radius:2px; background:var(--line); transition:background .2s;}
+  .gate-seg.done{background:var(--green);}
+  .gate-seg.current{background:var(--amber);}
+
+  .gate-step{display:none;}
+  .gate-step.active{display:block; animation:fadeIn .2s ease;}
+
+  .gate-source{
+    font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .gate-q{font-size:16px; font-weight:600; line-height:1.4; margin-bottom:6px;}
+  .gate-help{font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:18px;}
+
+  .opt-row{display:flex; flex-direction:column; gap:8px; margin-bottom:8px;}
+  .opt{
+    text-align:left; padding:13px 14px; border:1px solid var(--line); border-radius:9px;
+    font-size:14px; background:var(--panel-2); transition:all .15s; line-height:1.4;
+  }
+  body.rtl .opt{text-align:right;}
+  .opt:active{transform:scale(0.98);}
+  .opt.go{border-color:rgba(79,174,140,0.3);}
+  .opt.go:hover{border-color:var(--green); background:var(--green-dim);}
+  .opt.stop{border-color:rgba(232,163,61,0.3);}
+  .opt.stop:hover{border-color:var(--amber); background:var(--amber-dim);}
+
+  .reframe-box{
+    background:var(--amber-dim); border:1px solid rgba(232,163,61,0.35); border-radius:10px;
+    padding:16px; margin-top:14px; animation:fadeIn .25s ease;
+  }
+  .reframe-label{font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px; font-weight:600;}
+  .reframe-text{font-size:14px; line-height:1.55; color:#F0DDB8;}
+  .reframe-actions{display:flex; gap:8px; margin-top:14px;}
+  .btn{
+    padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; font-family:var(--mono);
+  }
+  .btn-amber{background:var(--amber); color:#1A1306;}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--muted);}
+
+  .gate-clear{
+    text-align:center; padding:30px 10px;
+  }
+  .clear-icon{
+    width:56px; height:56px; border-radius:50%; background:var(--green-dim); border:1px solid var(--green);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:24px; color:var(--green);
+  }
+  .clear-title{font-size:18px; font-weight:700; margin-bottom:6px;}
+  .clear-sub{font-size:13px; color:var(--muted); margin-bottom:20px; line-height:1.5;}
+
+  /* ---------- JOURNAL FORM ---------- */
+  .field{margin-bottom:16px;}
+  .field-label{font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:0.04em; margin-bottom:8px; display:block;}
+  .seg-control{display:flex; gap:6px; flex-wrap:wrap;}
+  .seg-btn{
+    padding:8px 13px; border-radius:7px; border:1px solid var(--line); font-size:13px; background:var(--panel-2); color:var(--muted);
+  }
+  .seg-btn.selected{border-color:var(--amber); color:var(--amber); background:var(--amber-dim);}
+  textarea.journal-input, input.journal-input{
+    width:100%; border:1px solid var(--line); background:var(--panel-2); border-radius:8px; padding:11px 12px;
+    font-size:14px; color:var(--text); resize:vertical;
+  }
+  body.rtl textarea.journal-input, body.rtl input.journal-input{text-align:right; font-family:var(--arfont);}
   textarea.journal-input{min-height:70px; font-family:var(--sans); line-height:1.5;}
   .slider-row{display:flex; align-items:center; gap:12px;}
   input[type=range]{flex:1; -webkit-appearance:none; height:4px; background:var(--line); border-radius:2px;}
