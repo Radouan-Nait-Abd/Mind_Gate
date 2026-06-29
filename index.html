@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MINDGATE — Discipline Console</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg:#0E1116;
+    --panel:#161B22;
+    --panel-2:#1B2230;
+    --line:#262E3A;
+    --text:#E6E9EF;
+    --muted:#8A93A3;
+    --muted-2:#5C6576;
+    --amber:#E8A33D;
+    --amber-dim:#3A2E1A;
+    --green:#4FAE8C;
+    --green-dim:#16302A;
+    --red:#D2614E;
+    --red-dim:#321C18;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+    --arfont: 'Noto Kufi Arabic', sans-serif;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--text); font-family:var(--sans); -webkit-font-smoothing:antialiased;}
+  body{min-height:100vh; padding-bottom:40px;}
+
+  ::selection{background:var(--amber); color:#0E1116;}
+
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  input,textarea{font-family:inherit; background:none; border:none; color:inherit; outline:none;}
+
+  /* ---------- RTL SWITCH ---------- */
+  body.rtl{direction:rtl; font-family:var(--arfont);}
+  body.rtl .mono-keep{direction:ltr; display:inline-block;}
+  body.rtl .opt, body.rtl .log-note, body.rtl .principle-text, body.rtl .reframe-text,
+  body.rtl .gate-q, body.rtl .gate-help, body.rtl .card-head, body.rtl .empty-state-text{
+    font-family:var(--arfont);
+  }
+  body.rtl .card-title, body.rtl .field-label, body.rtl .brand-sub, body.rtl .gate-source,
+  body.rtl .reframe-label, body.rtl .principle-source, body.rtl .tab, body.rtl .log-time,
+  body.rtl .seg-btn, body.rtl .save-btn, body.rtl .btn, body.rtl .reset-link, body.rtl .session-pill{
+    font-family:var(--arfont); letter-spacing:0;
+  }
+  body.rtl .bar-label{text-align:right;}
+  body.rtl .log-top{flex-direction:row-reverse;}
+  body.rtl .slider-row{flex-direction:row-reverse;}
+
+  /* ---------- HEADER ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 14px; border-bottom:1px solid var(--line);
+    position:sticky; top:0; background:rgba(14,17,22,0.92); backdrop-filter:blur(8px); z-index:50;
+    gap:10px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:28px; height:28px; border-radius:6px; background:linear-gradient(135deg,var(--amber),#C97A1F);
+    display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-weight:700; font-size:13px; color:#1A1306;
+    flex-shrink:0;
+  }
+  .brand-text{font-family:var(--mono); font-weight:700; font-size:15px; letter-spacing:0.04em;}
+  .brand-sub{font-family:var(--mono); font-size:10px; color:var(--muted-2); letter-spacing:0.08em; margin-top:1px;}
+  .top-right{display:flex; align-items:center; gap:8px;}
+  .session-pill{
+    font-family:var(--mono); font-size:11px; color:var(--muted); border:1px solid var(--line);
+    padding:5px 10px; border-radius:20px; display:flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  .dot{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); flex-shrink:0;}
+
+  .lang-toggle{
+    display:flex; border:1px solid var(--line); border-radius:20px; overflow:hidden; flex-shrink:0;
+  }
+  .lang-btn{
+    font-family:var(--mono); font-size:11px; padding:6px 11px; color:var(--muted); transition:all .15s;
+  }
+  .lang-btn.active{background:var(--amber); color:#1A1306; font-weight:700;}
+
+  /* ---------- TABS ---------- */
+  .tabs{
+    display:flex; gap:4px; padding:14px 16px 0; max-width:680px; margin:0 auto;
+  }
+  .tab{
+    flex:1; text-align:center; padding:10px 6px; font-family:var(--mono); font-size:11px;
+    letter-spacing:0.04em; color:var(--muted); border-bottom:2px solid transparent; transition:all .15s;
+  }
+  .tab.active{color:var(--text); border-bottom-color:var(--amber);}
+
+  .wrap{max-width:680px; margin:0 auto; padding:18px 16px 0;}
+  .view{display:none;}
+  .view.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ---------- CARD ---------- */
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px;
+    margin-bottom:14px;
+  }
+  .card-title{font-family:var(--mono); font-size:11px; letter-spacing:0.08em; color:var(--muted); text-transform:uppercase; margin-bottom:4px;}
+  .card-head{font-size:17px; font-weight:600; margin-bottom:14px; line-height:1.3;}
+
+  /* ---------- GATE ---------- */
+  .gate-progress{display:flex; gap:5px; margin-bottom:18px;}
+  .gate-seg{flex:1; height:3px; border-radius:2px; background:var(--line); transition:background .2s;}
+  .gate-seg.done{background:var(--green);}
+  .gate-seg.current{background:var(--amber);}
+
+  .gate-step{display:none;}
+  .gate-step.active{display:block; animation:fadeIn .2s ease;}
+
+  .gate-source{
+    font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .gate-q{font-size:16px; font-weight:600; line-height:1.4; margin-bottom:6px;}
+  .gate-help{font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:18px;}
+
+  .opt-row{display:flex; flex-direction:column; gap:8px; margin-bottom:8px;}
+  .opt{
+    text-align:left; padding:13px 14px; border:1px solid var(--line); border-radius:9px;
+    font-size:14px; background:var(--panel-2); transition:all .15s; line-height:1.4;
+  }
+  body.rtl .opt{text-align:right;}
+  .opt:active{transform:scale(0.98);}
+  .opt.go{border-color:rgba(79,174,140,0.3);}
+  .opt.go:hover{border-color:var(--green); background:var(--green-dim);}
+  .opt.stop{border-color:rgba(232,163,61,0.3);}
+  .opt.stop:hover{border-color:var(--amber); background:var(--amber-dim);}
+
+  .reframe-box{
+    background:var(--amber-dim); border:1px solid rgba(232,163,61,0.35); border-radius:10px;
+    padding:16px; margin-top:14px; animation:fadeIn .25s ease;
+  }
+  .reframe-label{font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px; font-weight:600;}
+  .reframe-text{font-size:14px; line-height:1.55; color:#F0DDB8;}
+  .reframe-actions{display:flex; gap:8px; margin-top:14px;}
+  .btn{
+    padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; font-family:var(--mono);
+  }
+  .btn-amber{background:var(--amber); color:#1A1306;}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--muted);}
+
+  .gate-clear{
+    text-align:center; padding:30px 10px;
+  }
+  .clear-icon{
+    width:56px; height:56px; border-radius:50%; background:var(--green-dim); border:1px solid var(--green);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:24px; color:var(--green);
+  }
+  .clear-title{font-size:18px; font-weight:700; margin-bottom:6px;}
+  .clear-sub{font-size:13px; color:var(--muted); margin-bottom:20px; line-height:1.5;}
+
+  /* ---------- JOURNAL FORM ---------- */
+  .field{margin-bottom:16px;}
+  .field-label{font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:0.04em; margin-bottom:8px; display:block;}
+  .seg-control{display:flex; gap:6px; flex-wrap:wrap;}
+  .seg-btn{
+    padding:8px 13px; border-radius:7px; border:1px solid var(--line); font-size:13px; background:var(--panel-2); color:var(--muted);
+  }
+  .seg-btn.selected{border-color:var(--amber); color:var(--amber); background:var(--amber-dim);}
+  textarea.journal-input, input.journal-input{
+    width:100%; border:1px solid var(--line); background:var(--panel-2); border-radius:8px; padding:11px 12px;
+    font-size:14px; color:var(--text); resize:vertical;
+  }
+  body.rtl textarea.journal-input, body.rtl input.journal-input{text-align:right; font-family:var(--arfont);}
+  textarea.journal-input{min-height:54px; font-family:var(--sans); line-height:1.5;}
+  .slider-row{display:flex; align-items:center; gap:12px;}
+  input[type=range]{flex:1; -webkit-appearance:none; height:4px; background:var(--line); border-radius:2px;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--amber); cursor:pointer;}
+  .slider-val{font-family:var(--mono); font-size:13px; color:var(--amber); width:24px; text-align:right;}
+
+  .save-btn{
+    width:100%; padding:14px; background:var(--amber); color:#1A1306; border-radius:10px; font-weight:700; font-size:14px; font-family:var(--mono); letter-spacing:0.02em;
+  }
+  .save-btn:active{transform:scale(0.99);}
+
+  /* ---------- LOG LIST ---------- */
+  .log-entry{
+    border:1px solid var(--line); border-radius:10px; padding:13px 14px; margin-bottom:10px; background:var(--panel-2);
+  }
+  .log-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;}
+  .log-emo{font-family:var(--mono); font-size:12px; font-weight:600; padding:2px 8px; border-radius:5px;}
+  body.rtl .log-emo{font-family:var(--arfont);}
+  .log-emo.greed{color:#E8A33D; background:rgba(232,163,61,0.12);}
+  .log-emo.fear{color:#6FA8DC; background:rgba(111,168,220,0.12);}
+  .log-emo.tilt{color:#D2614E; background:rgba(210,97,78,0.12);}
+  .log-emo.discipline{color:#4FAE8C; background:rgba(79,174,140,0.12);}
+  .log-emo.clear{color:#4FAE8C; background:rgba(79,174,140,0.12);}
+  .log-time{font-family:var(--mono); font-size:11px; color:var(--muted-2);}
+  .log-note{font-size:13px; color:var(--muted); line-height:1.5;}
+  .empty-state{text-align:center; padding:40px 20px; color:var(--muted-2);}
+  .empty-state-icon{font-size:28px; margin-bottom:10px; opacity:0.6;}
+  .empty-state-text{font-size:13px; line-height:1.6;}
+
+  /* ---------- PATTERNS ---------- */
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
+  .stat-box{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px;}
+  .stat-num{font-family:var(--mono); font-size:24px; font-weight:700; color:var(--amber);}
+  .stat-label{font-size:11px; color:var(--muted); margin-top:3px;}
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .bar-label{width:80px; font-size:12px; color:var(--muted); flex-shrink:0;}
+  .bar-track{flex:1; height:8px; background:var(--line); border-radius:4px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:4px;}
+  .bar-count{width:24px; text-align:right; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  body.rtl .bar-count{text-align:left;}
+
+  .principle-card{
+    border-left:3px solid var(--amber); padding:12px 14px; background:var(--panel-2); border-radius:0 8px 8px 0; margin-bottom:10px;
+  }
+  body.rtl .principle-card{border-left:none; border-right:3px solid var(--amber); border-radius:8px 0 0 8px;}
+  .principle-source{font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.05em; margin-bottom:4px;}
+  .principle-text{font-size:13px; line-height:1.5; color:var(--text);}
+
+  .reset-link{display:block; text-align:center; font-family:var(--mono); font-size:11px; color:var(--muted-2); margin-top:24px; padding:10px;}
+
+  @media (max-width:400px){
+    .stat-num{font-size:20px;}
+    .session-pill span.label-text{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">M</div>
+    <div>
+      <div class="brand-text">MINDGATE</div>
+      <div class="brand-sub" data-i18n="brandSub">DISCIPLINE CONSOLE</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="session-pill"><span class="dot"></span> <span class="label-text">NAS100 / FX</span></div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btnEN">EN</button>
+      <button class="lang-btn" id="btnAR">AR</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="gate" data-i18n="tabGate">GATE</button>
+  <button class="tab" data-tab="journal" data-i18n="tabJournal">JOURNAL</button>
+  <button class="tab" data-tab="patterns" data-i18n="tabPatterns">PATTERNS</button>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ GATE VIEW ============ -->
+  <div class="view active" id="view-gate">
+    <div class="card">
+      <div class="card-title" data-i18n="gateCardTitle">Before you click buy / sell</div>
+      <div class="card-head" data-i18n="gateCardHead">Run the gate. 4 checks, ~30 seconds.</div>
+
+      <div class="gate-progress" id="gateProgress"></div>
+
+      <!-- Step 1 -->
+      <div class="gate-step active" data-step="0">
+        <div class="gate-source" data-i18n="step0Source">Douglas · 5 Truths</div>
+        <div class="gate-q" data-i18n="step0Q">Do you need this trade to work?</div>
+        <div class="gate-help" data-i18n="step0Help">Anything can happen. If part of you is trading to "make back" something or prove something, that's a signal — not a setup.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step0OptGo">No — this is just one trade in a series. Win or lose, I take the next valid signal the same way.</button>
+          <button class="opt stop" data-result="fear" data-i18n="step0OptStop">Honestly, yes. I feel like this one needs to work.</button>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="gate-step" data-step="1">
+        <div class="gate-source" data-i18n="step1Source">Tendler · Greed Check</div>
+        <div class="gate-q" data-i18n="step1Q">Are you sizing this for your plan, or for how good it feels right now?</div>
+        <div class="gate-help" data-i18n="step1Help">Greed shows up as oversizing, moving TP further after entry, or adding to a position that wasn't part of the original plan.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step1OptGo">Risk is exactly what my plan says — 1% or my predefined size. No exceptions made.</button>
+          <button class="opt stop" data-result="greed" data-i18n="step1OptStop">I want to size up because of a feeling — a win streak, FOMO, or "this one's obvious."</button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="gate-step" data-step="2">
+        <div class="gate-source" data-i18n="step2Source">Tendler · Tilt Check</div>
+        <div class="gate-q" data-i18n="step2Q">Are you trying to get back at the market?</div>
+        <div class="gate-help" data-i18n="step2Help">Revenge trading and "injustice tilt" feel like conviction but they're reaction to a previous loss, not analysis of current price action.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step2OptGo">No. This setup exists independent of what happened on my last trade.</button>
+          <button class="opt stop" data-result="tilt" data-i18n="step2OptStop">There's some "I'll show the market" energy in this one.</button>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="gate-step" data-step="3">
+        <div class="gate-source" data-i18n="step3Source">Douglas · Execution</div>
+        <div class="gate-q" data-i18n="step3Q">Does this match your written setup — H1 zone + M5 confirmation — exactly?</div>
+        <div class="gate-help" data-i18n="step3Help">"The zone" is acting on your plan without hesitation or improvisation. If you're bending the rules to fit the trade, the trade doesn't qualify.</div>
+        <div class="opt-row">
+          <button class="opt go" data-result="clear" data-i18n="step3OptGo">Yes — H1 structure, FVG/zone, and M5 timing all line up per my actual rules.</button>
+          <button class="opt stop" data-result="discipline" data-i18n="step3OptStop">Not fully — I'm stretching the criteria to justify taking it.</button>
+        </div>
+      </div>
+
+      <!-- Reframe -->
+      <div class="reframe-box" id="reframeBox" style="display:none;">
+        <div class="reframe-label" id="reframeLabel">FLAGGED</div>
+        <div class="reframe-text" id="reframeText"></div>
+        <div class="reframe-actions">
+          <button class="btn btn-amber" id="reframeLog" data-i18n="reframeLogBtn">Log it & step back</button>
+          <button class="btn btn-ghost" id="reframeContinue" data-i18n="reframeContinueBtn">I've reset — continue gate</button>
+        </div>
+      </div>
+
+      <!-- Clear -->
+      <div class="gate-clear" id="gateClear" style="display:none;">
+        <div class="clear-icon">✓</div>
+        <div class="clear-title" data-i18n="clearTitle">Cleared to execute</div>
+        <div class="clear-sub" data-i18n="clearSub">All 4 checks passed. You're trading the plan, not the feeling.<br>Execute, then log the outcome in Journal.</div>
+        <button class="btn btn-amber" id="restartGate" style="width:100%;" data-i18n="restartGateBtn">Run gate again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ JOURNAL VIEW ============ -->
+  <div class="view" id="view-journal">
+    <div class="card">
+      <div class="card-title" data-i18n="journalCardTitle">Mental hand history</div>
+      <div class="card-head" data-i18n="journalCardHead">Log what happened — trigger, feeling, action, result.</div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldEmoLabel">WHAT SHOWED UP</span>
+        <div class="seg-control" id="emoSelect">
+          <button class="seg-btn" data-emo="greed" data-i18n="emoGreed">Greed</button>
+          <button class="seg-btn" data-emo="fear" data-i18n="emoFear">Fear</button>
+          <button class="seg-btn" data-emo="tilt" data-i18n="emoTilt">Tilt</button>
+          <button class="seg-btn" data-emo="discipline" data-i18n="emoDiscipline">Discipline lapse</button>
+          <button class="seg-btn" data-emo="clear" data-i18n="emoClear">Clean / no issue</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldTriggerLabel">TRIGGER — what set it off?</span>
+        <textarea class="journal-input" id="triggerInput" data-i18n-ph="triggerPh" placeholder="e.g. price moved fast after I almost entered, or saw a loss on the last trade"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldActionLabel">WHAT YOU DID</span>
+        <textarea class="journal-input" id="actionInput" data-i18n-ph="actionPh" placeholder="e.g. entered without M5 confirmation, moved my stop, sized up 2x"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldIntensityLabel">INTENSITY</span>
+        <div class="slider-row">
+          <input type="range" min="1" max="10" value="5" id="intensitySlider">
+          <span class="slider-val mono-keep" id="intensityVal">5</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldNoteLabel">NOTE (optional)</span>
+        <textarea class="journal-input" id="noteInput" data-i18n-ph="notePh" placeholder="Anything else worth remembering for next time"></textarea>
+      </div>
+
+      <button class="save-btn" id="saveJournal" data-i18n="saveBtn">SAVE ENTRY</button>
+    </div>
+
+    <div class="card-title" style="margin:20px 4px 10px;" data-i18n="recentEntries">Recent entries</div>
+    <div id="logList"></div>
+  </div>
+
+  <!-- ============ PATTERNS VIEW ============ -->
+  <div class="view" id="view-patterns">
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-num mono-keep" id="statTotal">0</div>
+        <div class="stat-label" data-i18n="statTotalLabel">Entries logged</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num mono-keep" id="statClean">0%</div>
+        <div class="stat-label" data-i18n="statCleanLabel">Clean / no issue</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="breakdownTitle">Breakdown by type</div>
+      <div id="barChart" style="margin-top:14px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="remindersTitle">Reminders that matter right now</div>
+      <div id="dynamicPrinciples"></div>
+    </div>
+
+    <button class="reset-link" id="resetData" data-i18n="resetBtn">Clear all local data</button>
+  </div>
+
+</div>
+
+<script>
+// ==================== I18N DICTIONARY ====================
+const I18N = {
+  en: {
+    brandSub: "DISCIPLINE CONSOLE",
+    tabGate: "GATE", tabJournal: "JOURNAL", tabPatterns: "PATTERNS",
+    gateCardTitle: "Before you click buy / sell",
+    gateCardHead: "Run the gate. 4 checks, ~30 seconds.",
+
+    step0Source: "Douglas · 5 Truths",
+    step0Q: "Do you need this trade to work?",
+    step0Help: "Anything can happen. If part of you is trading to \"make back\" something or prove something, that's a signal — not a setup.",
+    step0OptGo: "No — this is just one trade in a series. Win or lose, I take the next valid signal the same way.",
+    step0OptStop: "Honestly, yes. I feel like this one needs to work.",
+
+    step1Source: "Tendler · Greed Check",
+    step1Q: "Are you sizing this for your plan, or for how good it feels right now?",
+    step1Help: "Greed shows up as oversizing, moving TP further after entry, or adding to a position that wasn't part of the original plan.",
+    step1OptGo: "Risk is exactly what my plan says — 1% or my predefined size. No exceptions made.",
+    step1OptStop: "I want to size up because of a feeling — a win streak, FOMO, or \"this one's obvious.\"",
+
+    step2Source: "Tendler · Tilt Check",
+    step2Q: "Are you trying to get back at the market?",
+    step2Help: "Revenge trading and \"injustice tilt\" feel like conviction but they're reaction to a previous loss, not analysis of current price action.",
+    step2OptGo: "No. This setup exists independent of what happened on my last trade.",
+    step2OptStop: "There's some \"I'll show the market\" energy in this one.",
+
+    step3Source: "Douglas · Execution",
+    step3Q: "Does this match your written setup — H1 zone + M5 confirmation — exactly?",
+    step3Help: "\"The zone\" is acting on your plan without hesitation or improvisation. If you're bending the rules to fit the trade, the trade doesn't qualify.",
+    step3OptGo: "Yes — H1 structure, FVG/zone, and M5 timing all line up per my actual rules.",
+    step3OptStop: "Not fully — I'm stretching the criteria to justify taking it.",
+
+    reframeLogBtn: "Log it & step back",
+    reframeContinueBtn: "I've reset — continue gate",
+    clearTitle: "Cleared to execute",
+    clearSub: "All 4 checks passed. You're trading the plan, not the feeling.<br>Execute, then log the outcome in Journal.",
+    restartGateBtn: "Run gate again",
+
+    journalCardTitle: "Mental hand history",
+    journalCardHead: "Log what happened — trigger, feeling, action, result.",
+    fieldEmoLabel: "WHAT SHOWED UP",
+    emoGreed: "Greed", emoFear: "Fear", emoTilt: "Tilt", emoDiscipline: "Discipline lapse", emoClear: "Clean / no issue",
+    fieldTriggerLabel: "TRIGGER — what set it off?",
+    triggerPh: "e.g. price moved fast after I almost entered, or saw a loss on the last trade",
+    fieldActionLabel: "WHAT YOU DID",
+    actionPh: "e.g. entered without M5 confirmation, moved my stop, sized up 2x",
+    fieldIntensityLabel: "INTENSITY",
+    fieldNoteLabel: "NOTE (optional)",
+    notePh: "Anything else worth remembering for next time",
+    saveBtn: "SAVE ENTRY",
+    recentEntries: "Recent entries",
+    emptyJournal: "No entries yet.<br>Log your first one above — even a clean session is worth recording.",
+
+    statTotalLabel: "Entries logged",
+    statCleanLabel: "Clean / no issue",
+    breakdownTitle: "Breakdown by type",
+    remindersTitle: "Reminders that matter right now",
+    resetBtn: "Clear all local data",
+    emptyPatterns: "Log a few sessions to see your patterns emerge here.",
+
+    logTrigger: "Trigger:", logAction: "Action:",
+    gateLoggedTrigger: "Caught at pre-trade gate",
+    gateLoggedAction: "Stepped back before execution — did not place the trade",
+    pickEmoAlert: "Pick what showed up first.",
+    confirmReset: "Clear all logged entries? This cannot be undone.",
+
+    barGreed: "Greed", barFear: "Fear", barTilt: "Tilt", barDiscipline: "Discipline", barClear: "Clean",
+
+    reframeLabels: {
+      fear: "FEAR / NEED TO BE RIGHT",
+      greed: "GREED SIGNAL",
+      tilt: "TILT SIGNAL",
+      discipline: "DISCIPLINE SLIP"
+    },
+    reframes: {
+      fear: "Douglas: you don't need to be right on this trade — you need to execute your edge the same way every time. Needing a specific trade to work is a sign you've attached your identity to the outcome. Step back, breathe, and only re-enter the gate once 'win or lose, I take the next valid signal the same way' is actually true — not just something you're telling yourself to get through.",
+      greed: "Tendler: greed is usually fear of missing out wearing a confident mask, or a way of overcompensating for low confidence. The fix isn't 'don't be greedy' — it's noticing the urge to size outside your plan and treating that urge itself as the signal. Take your planned size or skip it. There is no third option.",
+      tilt: "Tendler: revenge trading and injustice tilt feel like conviction in the moment, but they're your nervous system trying to fix yesterday's loss with today's trade. The market doesn't know or care about your last trade. Close the platform for 10 minutes. The setup will still be a setup later — or it won't have been one at all.",
+      discipline: "Douglas: in the zone means executing your plan without hesitation OR improvisation. Bending your own criteria to justify a trade is the exact moment your plan stops protecting you. If it doesn't qualify as written, it doesn't qualify."
+    },
+    dynamicReminders: {
+      greed: {source:'Tendler · Greed', text:"Greed is showing up most often for you. Tendler's framing: it usually traces back to either FOMO on missed money, or overcompensating for shaky confidence. Next time it fires, name which one it is before you touch position size."},
+      fear: {source:'Douglas · 5 Truths', text:"Fear is your most logged pattern. Re-read the fundamental truth: you don't need to know what happens next — you need a plan that has an edge over many trades, and the discipline to take every signal the same way regardless of the last outcome."},
+      tilt: {source:'Tendler · Tilt', text:"Tilt is showing up frequently. This is almost always about the previous trade, not the current setup. Build in a hard rule: after 2 losses in a row, no new trades for 30 minutes minimum — no exceptions."},
+      discipline: {source:'Douglas · Execution', text:"Discipline lapses are your top pattern. This usually isn't a willpower problem — it's a clarity problem. Tighten your written entry criteria so there's less room to \"interpret\" a setup into existence."}
+    },
+    defaultPrinciples: [
+      {source:"DOUGLAS", text:"\"I objectively perceive the market and execute without hesitation, reservation, or emotional discomfort.\" That's the target state — not zero emotion, but emotion that doesn't drive your hand."},
+      {source:"TENDLER", text:"Emotions are signals, not enemies. The goal isn't to suppress fear, greed, or tilt — it's to recognize them fast enough to intervene before they touch your execution."}
+    ],
+    cleanRunSource: "CLEAN RUN",
+    cleanRunText: "No flagged emotional patterns logged yet — every entry is clean. Keep logging, including the clean sessions; that's the baseline you're measuring against."
+  },
+
+  ar: {
+    brandSub: "لوحة الانضباط",
+    tabGate: "البوّابة", tabJournal: "السجل", tabPatterns: "الأنماط",
+    gateCardTitle: "قبل الضغط على شراء / بيع",
+    gateCardHead: "مرّ من البوابة. ٤ فحوصات، حوالي ٣٠ ثانية.",
+
+    step0Source: "دوغلاس · الحقائق الخمس",
+    step0Q: "هل تحتاج لهذه الصفقة أن تنجح؟",
+    step0Help: "أي شيء يمكن أن يحدث. إذا كان جزء منك يتداول لـ«تعويض» شيء أو إثبات شيء، فهذه إشارة — ليست فرصة تداول حقيقية.",
+    step0OptGo: "لا — هذه مجرد صفقة واحدة من سلسلة. أربح أو أخسر، آخذ الإشارة الصحيحة التالية بنفس الطريقة.",
+    step0OptStop: "بصراحة، نعم. أشعر أن هذه الصفقة يجب أن تنجح.",
+
+    step1Source: "تندلر · فحص الطمع",
+    step1Q: "هل تحدد حجم الصفقة حسب خطتك، أم حسب شعورك الجيد الآن؟",
+    step1Help: "الطمع يظهر كزيادة في حجم الصفقة، أو تحريك الهدف بعد الدخول، أو إضافة لصفقة لم تكن جزءاً من الخطة الأصلية.",
+    step1OptGo: "المخاطرة هي تماماً كما تقول خطتي — ١٪ أو الحجم المحدد مسبقاً. بدون استثناءات.",
+    step1OptStop: "أريد زيادة الحجم بسبب شعور — سلسلة انتصارات، أو الخوف من تفويت الفرصة، أو «هذه واضحة جداً».",
+
+    step2Source: "تندلر · فحص الانفعال",
+    step2Q: "هل تحاول الانتقام من السوق؟",
+    step2Help: "التداول الانتقامي وشعور «الظلم» يبدوان كقناعة، لكنهما رد فعل على خسارة سابقة، لا تحليل لحركة السعر الحالية.",
+    step2OptGo: "لا. هذه الصفقة موجودة بشكل مستقل عمّا حدث في صفقتي الأخيرة.",
+    step2OptStop: "هناك شعور بـ«سأُري السوق» في هذه الصفقة.",
+
+    step3Source: "دوغلاس · التنفيذ",
+    step3Q: "هل تطابق هذه الصفقة خطتك المكتوبة — منطقة الساعة + تأكيد الخمس دقائق — تماماً؟",
+    step3Help: "«المنطقة» تعني تنفيذ خطتك بدون تردد أو ارتجال. إذا كنت تحني القواعد لتلائم الصفقة، فهي لا تستوفي الشروط.",
+    step3OptGo: "نعم — هيكل الساعة، المنطقة، وتوقيت الخمس دقائق كلها متطابقة مع قواعدي الفعلية.",
+    step3OptStop: "ليس تماماً — أنا أمدد المعايير لأبرر أخذ هذه الصفقة.",
+
+    reframeLogBtn: "سجّلها وتراجع",
+    reframeContinueBtn: "أعدت ضبط نفسي — أكمل البوابة",
+    clearTitle: "مسموح لك بالتنفيذ",
+    clearSub: "تجاوزت كل الفحوصات الأربعة. أنت تتداول بالخطة، لا بالشعور.<br>نفّذ الصفقة، ثم سجّل النتيجة في السجل.",
+    restartGateBtn: "أعد تشغيل البوابة",
+
+    journalCardTitle: "سجل اليد العقلي",
+    journalCardHead: "سجّل ما حدث — المحفّز، الشعور، الفعل، النتيجة.",
+    fieldEmoLabel: "ما الذي ظهر",
+    emoGreed: "طمع", emoFear: "خوف", emoTilt: "انفعال", emoDiscipline: "تراخي في الانضباط", emoClear: "نظيف / بدون مشكلة",
+    fieldTriggerLabel: "المحفّز — ما الذي أطلقه؟",
+    triggerPh: "مثال: تحرك السعر بسرعة بعد أن كنت قريباً من الدخول، أو رأيت خسارة في الصفقة الأخيرة",
+    fieldActionLabel: "ماذا فعلت",
+    actionPh: "مثال: دخلت بدون تأكيد الخمس دقائق، حركت وقف الخسارة، ضاعفت الحجم",
+    fieldIntensityLabel: "الشدّة",
+    fieldNoteLabel: "ملاحظة (اختياري)",
+    notePh: "أي شيء آخر يستحق التذكر للمرة القادمة",
+    saveBtn: "حفظ السجل",
+    recentEntries: "السجلات الأخيرة",
+    emptyJournal: "لا توجد سجلات بعد.<br>سجّل أول سجل لك أعلاه — حتى الجلسة النظيفة تستحق التسجيل.",
+
+    statTotalLabel: "السجلات المسجّلة",
+    statCleanLabel: "نظيف / بدون مشكلة",
+    breakdownTitle: "التوزيع حسب النوع",
+    remindersTitle: "تذكيرات مهمة الآن",
+    resetBtn: "حذف جميع البيانات المحلية",
+    emptyPatterns: "سجّل بعض الجلسات لترى أنماطك تظهر هنا.",
+
+    logTrigger: "المحفّز:", logAction: "الفعل:",
+    gateLoggedTrigger: "تم اكتشافه عند بوابة ما قبل التداول",
+    gateLoggedAction: "تراجعت قبل التنفيذ — لم أضع الصفقة",
+    pickEmoAlert: "اختر ما ظهر أولاً.",
+    confirmReset: "حذف جميع السجلات المسجّلة؟ لا يمكن التراجع عن هذا.",
+
+    barGreed: "طمع", barFear: "خوف", barTilt: "انفعال", barDiscipline: "انضباط", barClear: "نظيف",
+
+    reframeLabels: {
+      fear: "خوف / الحاجة لأن تكون صائباً",
+      greed: "إشارة طمع",
+      tilt: "إشارة انفعال",
+      discipline: "تراخي في الانضباط"
+    },
+    reframes: {
+      fear: "دوغلاس: لست بحاجة لأن تكون صائباً في هذه الصفقة — أنت بحاجة لتنفيذ ميزتك بنفس الطريقة كل مرة. الحاجة لنجاح صفقة معينة تعني أنك ربطت هويتك بنتيجتها. تراجع، تنفّس، ولا تعد للبوابة إلا عندما تكون عبارة «أربح أو أخسر، آخذ الإشارة التالية بنفس الطريقة» حقيقية فعلاً — لا مجرد كلام تقوله لنفسك لتتجاوز اللحظة.",
+      greed: "تندلر: الطمع غالباً هو الخوف من تفويت الفرصة متخفياً بثقة، أو طريقة للتعويض عن ثقة ضعيفة. الحل ليس «لا تكن طماعاً» — بل ملاحظة الرغبة في تجاوز حجم خطتك واعتبار هذه الرغبة نفسها هي الإشارة. خذ حجمك المخطط له أو تخطّ الصفقة. لا يوجد خيار ثالث.",
+      tilt: "تندلر: التداول الانتقامي وشعور الظلم يبدوان كقناعة في تلك اللحظة، لكنهما جهازك العصبي يحاول إصلاح خسارة الأمس بصفقة اليوم. السوق لا يعرف ولا يهتم بصفقتك الأخيرة. أغلق المنصة لعشر دقائق. الفرصة ستبقى فرصة لاحقاً — أو لم تكن فرصة من الأساس.",
+      discipline: "دوغلاس: «المنطقة» تعني تنفيذ خطتك بدون تردد أو ارتجال. حني معاييرك الخاصة لتبرير صفقة هو اللحظة التي تتوقف فيها خطتك عن حمايتك. إذا لم تستوف الشروط كما هي مكتوبة، فهي لا تستوفيها."
+    },
+    dynamicReminders: {
+      greed: {source:'تندلر · الطمع', text:"الطمع هو الأكثر ظهوراً عندك. وفق تندلر: غالباً يعود إلى الخوف من تفويت المال، أو التعويض عن ثقة مهزوزة. في المرة القادمة التي يظهر فيها، حدّد أيهما قبل أن تلمس حجم الصفقة."},
+      fear: {source:'دوغلاس · الحقائق الخمس', text:"الخوف هو نمطك الأكثر تسجيلاً. أعد قراءة الحقيقة الأساسية: لست بحاجة لمعرفة ما سيحدث بعد ذلك — أنت بحاجة لخطة لديها ميزة عبر صفقات كثيرة، وانضباط لأخذ كل إشارة بنفس الطريقة بغض النظر عن النتيجة الأخيرة."},
+      tilt: {source:'تندلر · الانفعال', text:"الانفعال يظهر بشكل متكرر. هذا غالباً بسبب الصفقة السابقة، لا الفرصة الحالية. ضع قاعدة صارمة: بعد خسارتين متتاليتين، لا صفقات جديدة لمدة ٣٠ دقيقة على الأقل — بدون استثناءات."},
+      discipline: {source:'دوغلاس · التنفيذ', text:"تراخي الانضباط هو نمطك الأعلى. هذا غالباً ليس مشكلة في قوة الإرادة — بل مشكلة وضوح. شدّد معايير الدخول المكتوبة لديك حتى يقل المجال لـ«تفسير» فرصة غير موجودة."}
+    },
+    defaultPrinciples: [
+      {source:"دوغلاس", text:"«أرى السوق بموضوعية وأنفّذ بدون تردد أو تحفظ أو انزعاج عاطفي.» هذه هي الحالة المستهدفة — ليس صفر مشاعر، بل مشاعر لا تتحكم في يدك."},
+      {source:"تندلر", text:"المشاعر إشارات، لا أعداء. الهدف ليس كبت الخوف أو الطمع أو الانفعال — بل التعرف عليها بسرعة كافية للتدخل قبل أن تؤثر على تنفيذك."}
+    ],
+    cleanRunSource: "جلسة نظيفة",
+    cleanRunText: "لا توجد أنماط عاطفية مسجّلة بعد — كل السجلات نظيفة. استمر في التسجيل، حتى الجلسات النظيفة؛ هذا هو الأساس الذي تقارن به."
+  }
+};
+
+let currentLang = 'en';
+
+function applyLanguage(lang){
+  currentLang = lang;
+  const dict = I18N[lang];
+  document.body.classList.toggle('rtl', lang === 'ar');
+  document.getElementById('htmlRoot').setAttribute('lang', lang);
+  document.getElementById('htmlRoot').setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+
+  document.getElementById('btnEN').classList.toggle('active', lang==='en');
+  document.getElementById('btnAR').classList.toggle('active', lang==='ar');
+
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    if(dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    const key = el.getAttribute('data-i18n-ph');
+    if(dict[key] !== undefined) el.setAttribute('placeholder', dict[key]);
+  });
+
+  // re-render dynamic content in new language
+  renderLog();
+  renderPatterns();
+  // if a reframe is currently showing, refresh its text
+  if(flaggedActive){
+    const emo = document.getElementById('reframeBox').dataset.emo;
+    document.getElementById('reframeLabel').textContent = dict.reframeLabels[emo];
+    document.getElementById('reframeText').textContent = dict.reframes[emo];
+  }
+}
+
+document.getElementById('btnEN').addEventListener('click', ()=> applyLanguage('en'));
+document.getElementById('btnAR').addEventListener('click', ()=> applyLanguage('ar'));
+
+// ==================== STATE ====================
+let entries = [];
+let gateStep = 0;
+const totalSteps = 4;
+let flaggedActive = false;
+
+// ==================== STORAGE ====================
+async function loadEntries(){
+  try{
+    const res = await window.storage.get('mindgate-entries');
+    entries = res ? JSON.parse(res.value) : [];
+  }catch(e){
+    entries = [];
+  }
+  renderLog();
+  renderPatterns();
+}
+
+async function saveEntries(){
+  try{
+    await window.storage.set('mindgate-entries', JSON.stringify(entries));
+  }catch(e){
+    console.error('Storage error', e);
+  }
+}
+
+// ==================== TABS ====================
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-'+tab.dataset.tab).classList.add('active');
+    if(tab.dataset.tab==='patterns') renderPatterns();
+  });
+});
+
+// ==================== GATE LOGIC ====================
+function renderGateProgress(){
+  const wrap = document.getElementById('gateProgress');
+  wrap.innerHTML = '';
+  for(let i=0;i<totalSteps;i++){
+    const seg = document.createElement('div');
+    seg.className = 'gate-seg' + (i<gateStep ? ' done' : i===gateStep ? ' current' : '');
+    wrap.appendChild(seg);
+  }
+}
+
+function showStep(i){
+  document.querySelectorAll('.gate-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('gateClear').style.display='none';
+  document.getElementById('reframeBox').style.display='none';
+  flaggedActive = false;
+  if(i < totalSteps){
+    document.querySelector(`.gate-step[data-step="${i}"]`).classList.add('active');
+  } else {
+    document.getElementById('gateClear').style.display='block';
+  }
+  renderGateProgress();
+}
+
+document.querySelectorAll('.opt').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const result = btn.dataset.result;
+    if(result === 'clear'){
+      gateStep++;
+      showStep(gateStep);
+    } else {
+      flaggedActive = true;
+      const dict = I18N[currentLang];
+      document.getElementById('reframeLabel').textContent = dict.reframeLabels[result];
+      document.getElementById('reframeText').textContent = dict.reframes[result];
+      document.getElementById('reframeBox').style.display = 'block';
+      document.getElementById('reframeBox').dataset.emo = result;
+    }
+  });
+});
+
+document.getElementById('reframeLog').addEventListener('click', async ()=>{
+  const emo = document.getElementById('reframeBox').dataset.emo;
+  const dict = I18N[currentLang];
+  entries.unshift({
+    id: Date.now(),
+    emo: emo,
+    trigger: dict.gateLoggedTrigger,
+    action: dict.gateLoggedAction,
+    intensity: 6,
+    note: '',
+    time: new Date().toLocaleString()
+  });
+  await saveEntries();
+  renderLog();
+  renderPatterns();
+  gateStep = 0;
+  showStep(0);
+  document.querySelector('.tab[data-tab="gate"]').click();
+});
+
+document.getElementById('reframeContinue').addEventListener('click', ()=>{
+  gateStep++;
+  showStep(gateStep);
+});
+
+document.getElementById('restartGate').addEventListener('click', ()=>{
+  gateStep = 0;
+  showStep(0);
+});
+
+showStep(0);
+
+// ==================== JOURNAL ====================
+let selectedEmo = null;
+document.querySelectorAll('#emoSelect .seg-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#emoSelect .seg-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedEmo = btn.dataset.emo;
+  });
+});
+
+document.getElementById('intensitySlider').addEventListener('input', (e)=>{
+  document.getElementById('intensityVal').textContent = e.target.value;
+});
+
+document.getElementById('saveJournal').addEventListener('click', async ()=>{
+  const dict = I18N[currentLang];
+  if(!selectedEmo){
+    alert(dict.pickEmoAlert);
+    return;
+  }
+  const trigger = document.getElementById('triggerInput').value.trim();
+  const action = document.getElementById('actionInput').value.trim();
+  const note = document.getElementById('noteInput').value.trim();
+  const intensity = document.getElementById('intensitySlider').value;
+
+  entries.unshift({
+    id: Date.now(),
+    emo: selectedEmo,
+    trigger: trigger || '—',
+    action: action || '—',
+    intensity: parseInt(intensity),
+    note: note,
+    time: new Date().toLocaleString()
+  });
+
+  await saveEntries();
+  renderLog();
+  renderPatterns();
+
+  document.querySelectorAll('#emoSelect .seg-btn').forEach(b=>b.classList.remove('selected'));
+  selectedEmo = null;
+  document.getElementById('triggerInput').value='';
+  document.getElementById('actionInput').value='';
+  document.getElementById('noteInput').value='';
+  document.getElementById('intensitySlider').value=5;
+  document.getElementById('intensityVal').textContent='5';
+});
+
+function renderLog(){
+  const dict = I18N[currentLang];
+  const list = document.getElementById('logList');
+  if(entries.length===0){
+    list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">◇</div><div class="empty-state-text">${dict.emptyJournal}</div></div>`;
+    return;
+  }
+  list.innerHTML = entries.slice(0,30).map(e=>`
+    <div class="log-entry">
+      <div class="log-top">
+        <span class="log-emo ${e.emo}">${labelFor(e.emo)}</span>
+        <span class="log-time mono-keep">${e.time}</span>
+      </div>
+      <div class="log-note"><strong style="color:var(--text);">${dict.logTrigger}</strong> ${escapeHtml(e.trigger)}</div>
+      <div class="log-note"><strong style="color:var(--text);">${dict.logAction}</strong> ${escapeHtml(e.action)}</div>
+      ${e.note ? `<div class="log-note" style="margin-top:4px;">${escapeHtml(e.note)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function labelFor(emo){
+  const dict = I18N[currentLang];
+  return {greed:dict.barGreed, fear:dict.barFear, tilt:dict.barTilt, discipline:dict.barDiscipline, clear:dict.barClear}[emo] || emo;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ==================== PATTERNS ====================
+function renderPatterns(){
+  const dict = I18N[currentLang];
+  const total = entries.length;
+  document.getElementById('statTotal').textContent = total;
+
+  if(total===0){
+    document.getElementById('statClean').textContent='—';
+    document.getElementById('barChart').innerHTML = `<div class="empty-state" style="padding:20px;"><div class="empty-state-text">${dict.emptyPatterns}</div></div>`;
+    document.getElementById('dynamicPrinciples').innerHTML = dict.defaultPrinciples.map(p=>`
+      <div class="principle-card"><div class="principle-source">${p.source}</div><div class="principle-text">${p.text}</div></div>
+    `).join('');
+    return;
+  }
+
+  const counts = {greed:0, fear:0, tilt:0, discipline:0, clear:0};
+  entries.forEach(e=>{ if(counts[e.emo]!==undefined) counts[e.emo]++; });
+
+  const cleanPct = Math.round((counts.clear/total)*100);
+  document.getElementById('statClean').textContent = cleanPct+'%';
+
+  const colors = {greed:'#E8A33D', fear:'#6FA8DC', tilt:'#D2614E', discipline:'#9B7ED8', clear:'#4FAE8C'};
+  const labels = {greed:dict.barGreed, fear:dict.barFear, tilt:dict.barTilt, discipline:dict.barDiscipline, clear:dict.barClear};
+  const max = Math.max(...Object.values(counts), 1);
+
+  document.getElementById('barChart').innerHTML = Object.keys(counts).map(k=>`
+    <div class="bar-row">
+      <div class="bar-label">${labels[k]}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(counts[k]/max)*100}%; background:${colors[k]};"></div></div>
+      <div class="bar-count mono-keep">${counts[k]}</div>
+    </div>
+  `).join('');
+
+  const issues = {greed:counts.greed, fear:counts.fear, tilt:counts.tilt, discipline:counts.discipline};
+  const topIssue = Object.keys(issues).reduce((a,b)=> issues[a]>=issues[b] ? a : b);
+
+  if(issues[topIssue] === 0){
+    document.getElementById('dynamicPrinciples').innerHTML = `
+      <div class="principle-card" style="border-left-color:var(--green); border-right-color:var(--green);"><div class="principle-source" style="color:var(--green);">${dict.cleanRunSource}</div><div class="principle-text">${dict.cleanRunText}</div></div>
+    `;
+  } else {
+    const r = dict.dynamicReminders[topIssue];
+    document.getElementById('dynamicPrinciples').innerHTML = `
+      <div class="principle-card"><div class="principle-source">${r.source}</div><div class="principle-text">${r.text}</div></div>
+    `;
+  }
+}
+
+document.getElementById('resetData').addEventListener('click', async ()=>{
+  const dict = I18N[currentLang];
+  if(confirm(dict.confirmReset)){
+    entries = [];
+    await saveEntries();
+    renderLog();
+    renderPatterns();
+  }
+});
+
+// ==================== INIT ====================
+loadEntries();
+applyLanguage('en');
+</script>
+
+</body>
+</html>
